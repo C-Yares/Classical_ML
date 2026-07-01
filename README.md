@@ -133,3 +133,31 @@ This project helped me understand the basic machine learning training loop:
 prediction -> loss -> gradient -> update -> evaluation
 
 This same structure will appear later in MNIST, MLPs, transformers, and QML models.
+
+## MNIST MLP from Scratch
+
+File: `mnist_mlp_numpy.py`
+
+I implemented a one-hidden-layer MLP for MNIST using only NumPy.
+
+Architecture:
+
+- Input: 784 flattened pixels
+- Hidden layer: 128 ReLU units
+- Output layer: 10 logits for digits 0-9
+- Softmax converts logits into class probabilities
+- Cross-entropy is used as the loss
+
+Training results:
+
+epoch 1/5 train_loss 0.5539 train_acc 0.8558 test_loss 0.3119 test_acc 0.9118
+epoch 2/5 train_loss 0.2905 train_acc 0.9168 test_loss 0.2481 test_acc 0.9311
+epoch 3/5 train_loss 0.2367 train_acc 0.9325 test_loss 0.2109 test_acc 0.9407
+epoch 4/5 train_loss 0.2002 train_acc 0.9432 test_loss 0.1868 test_acc 0.9479
+epoch 5/5 train_loss 0.1736 train_acc 0.9503 test_loss 0.1660 test_acc 0.9517
+
+Final test accuracy: 95.17%
+
+Key takeaway:
+
+This project showed how a neural network extends logistic regression by adding a nonlinear hidden layer and using backpropagation to train all parameters.
