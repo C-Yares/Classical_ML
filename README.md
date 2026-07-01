@@ -160,4 +160,6 @@ Final test accuracy: 95.17%
 
 Key takeaway:
 
-This project showed how a neural network extends logistic regression by adding a nonlinear hidden layer and using backpropagation to train all parameters.
+This project showed how a neural network extends logistic regression by adding a nonlinear hidden layer and using backpropagation to train all parameters. 
+
+Compared with logistic regression, the MLP adds one hidden layer and a ReLU nonlinearity. Logistic regression learns a direct linear mapping from input pixels to class logits, while the MLP first learns hidden features from the pixels and then classifies using those features. This makes the model more expressive and able to capture nonlinear digit patterns, but it also requires backpropagating through more parameters: W1, b1, W2, and b2.
