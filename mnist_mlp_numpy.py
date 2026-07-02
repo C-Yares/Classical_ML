@@ -129,12 +129,13 @@ def evaluate(X, y, W1, b1, W2, b2, batch_size=512):
 def train(
     x_train,
     y_train,
-    x_test,
-    y_test,
+    x_val,
+    y_val,
     hidden_dim=128,
     batch_size=128,
     epochs=5,
     lr=0.1,
+    l2_lambda=0.0,
     seed=42,
 ):
     W1, b1, W2, b2 = init_params(
@@ -143,6 +144,12 @@ def train(
         output_dim=10,
         seed=seed,
     )
+    history = {
+        "train_loss": [],
+        "train_acc": [],
+        "val_loss": [],
+        "val_acc": [],
+    }
 
     for epoch in range(epochs):
         batch_losses = []
@@ -155,11 +162,15 @@ def train(
             seed=seed + epoch,
         ):
             probs, cache = forward(X_batch, W1, b1, W2, b2)
-            loss = cross_entropy(probs, y_batch)
+            data_loss = cross_entropy(probs, y_batch)
+            reg_loss = l2_penalty(W1, W2, l2_lambda)
+            loss = data_loss + reg_loss
             acc = accuracy(probs, y_batch)
 
             grads = backward(W2, cache, y_batch)
-
+            grads["dW1"] += l2_lambda * W1
+            grads["dW2"] += l2_lambda * W2
+            
             W1, b1, W2, b2 = update_params(
                 W1,
                 b1,
@@ -175,42 +186,151 @@ def train(
         train_loss = np.mean(batch_losses)
         train_acc = np.mean(batch_accs)
 
-        test_loss, test_acc = evaluate(
-            x_test,
-            y_test,
+        val_loss, val_acc = evaluate(
+            x_val,
+            y_val,
             W1,
             b1,
             W2,
             b2,
             batch_size=512,
         )
-
+        history["train_loss"].append(train_loss)
+        history["train_acc"].append(train_acc)
+        history["val_loss"].append(val_loss)
+        history["val_acc"].append(val_acc)
         print(
             f"epoch {epoch + 1}/{epochs} "
             f"train_loss {train_loss:.4f} "
             f"train_acc {train_acc:.4f} "
-            f"test_loss {test_loss:.4f} "
-            f"test_acc {test_acc:.4f}"
+            f"val_loss {val_loss:.4f} "
+            f"val_acc {val_acc:.4f}"
         )
 
-    return W1, b1, W2, b2
+    return W1, b1, W2, b2, history
+
+def train_val_split(x_train, y_train, val_size=10000, seed=42):
+    rng = np.random.default_rng(seed)
+    indices = rng.permutation(x_train.shape[0])
+
+    val_idx = indices[:val_size]
+    train_idx = indices[val_size:]
+
+    x_val = x_train[val_idx]
+    y_val = y_train[val_idx]
+
+    x_train_small = x_train[train_idx]
+    y_train_small = y_train[train_idx]
+
+    return x_train_small, y_train_small, x_val, y_val
+
+def l2_penalty(W1, W2, l2_lambda):
+    return 0.5 * l2_lambda * (np.sum(W1 * W1) + np.sum(W2 * W2))
+
+
+def plot_history(history, output_path="mnist_training_curves.png"):
+    import matplotlib.pyplot as plt
+
+    epochs = np.arange(1, len(history["train_loss"]) + 1)
+
+    plt.figure()
+    plt.plot(epochs, history["train_loss"], label="train loss")
+    plt.plot(epochs, history["val_loss"], label="val loss")
+    plt.xlabel("Epoch")
+    plt.ylabel("Loss")
+    plt.title("MNIST MLP Loss")
+    plt.legend()
+    plt.savefig(output_path, dpi=150, bbox_inches="tight")
+    plt.close()
+
+    acc_path = output_path.replace(".png", "_accuracy.png")
+
+    plt.figure()
+    plt.plot(epochs, history["train_acc"], label="train acc")
+    plt.plot(epochs, history["val_acc"], label="val acc")
+    plt.xlabel("Epoch")
+    plt.ylabel("Accuracy")
+    plt.title("MNIST MLP Accuracy")
+    plt.legend()
+    plt.savefig(acc_path, dpi=150, bbox_inches="tight")
+    plt.close()
+
+    return output_path, acc_path
+
 
 if __name__ == "__main__":
     x_train, y_train, x_test, y_test = load_mnist()
 
-    print("x_train shape:", x_train.shape)
-    print("y_train shape:", y_train.shape)
+    # print("x_train shape:", x_train.shape)
+    # print("y_train shape:", y_train.shape)
+    # print("x_test shape:", x_test.shape)
+    # print("y_test shape:", y_test.shape)
+
+    # W1, b1, W2, b2 = train(
+    #     x_train,
+    #     y_train,
+    #     x_test,
+    #     y_test,
+    #     hidden_dim=128,
+    #     batch_size=128,
+    #     epochs=5,
+    #     lr=0.1,
+    #     seed=42,
+    # )
+
+    x_train_small, y_train_small, x_val, y_val = train_val_split(
+        x_train,
+        y_train,
+        val_size=10000,
+        seed=42,
+    )
+
+    print("x_train_small shape:", x_train_small.shape)
+    print("y_train_small shape:", y_train_small.shape)
+    print("x_val shape:", x_val.shape)
+    print("y_val shape:", y_val.shape)
     print("x_test shape:", x_test.shape)
     print("y_test shape:", y_test.shape)
 
-    W1, b1, W2, b2 = train(
-        x_train,
-        y_train,
-        x_test,
-        y_test,
+    W1, b1, W2, b2 = init_params()
+
+    penalty = l2_penalty(W1, W2, l2_lambda=1e-4)
+
+    print("L2 penalty:", penalty)
+
+    W1, b1, W2, b2, history = train(
+        x_train_small,
+        y_train_small,
+        x_val,
+        y_val,
         hidden_dim=128,
         batch_size=128,
         epochs=5,
         lr=0.1,
+        l2_lambda=1e-4,
         seed=42,
     )
+
+    readable_history = {
+        key: [round(float(value), 4) for value in values]
+        for key, values in history.items()
+    }
+
+    print("history:", readable_history)
+
+    loss_path, acc_path = plot_history(history)
+
+    print("saved loss curve:", loss_path)
+    print("saved accuracy curve:", acc_path)
+
+    test_loss, test_acc = evaluate(
+        x_test,
+        y_test,
+        W1,
+        b1,
+        W2,
+        b2,
+        batch_size=512,
+    )
+
+    print(f"final test_loss {test_loss:.4f} test_acc {test_acc:.4f}")

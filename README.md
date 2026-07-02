@@ -163,3 +163,44 @@ Key takeaway:
 This project showed how a neural network extends logistic regression by adding a nonlinear hidden layer and using backpropagation to train all parameters. 
 
 Compared with logistic regression, the MLP adds one hidden layer and a ReLU nonlinearity. Logistic regression learns a direct linear mapping from input pixels to class logits, while the MLP first learns hidden features from the pixels and then classifies using those features. This makes the model more expressive and able to capture nonlinear digit patterns, but it also requires backpropagating through more parameters: W1, b1, W2, and b2.
+
+## MNIST MLP with Validation and L2 Regularization
+
+I extended the NumPy MNIST MLP by adding:
+
+- a train/validation split
+- L2 regularization
+- train/validation history tracking
+- loss and accuracy plots
+- final test evaluation
+
+Dataset split:
+
+- train: 50,000 examples
+- validation: 10,000 examples
+- test: 10,000 examples
+
+Hyperparameters:
+
+- hidden_dim = 128
+- batch_size = 128
+- epochs = 5
+- learning_rate = 0.1
+- l2_lambda = 1e-4
+
+Training history:
+
+| Epoch | Train Loss | Train Acc | Val Loss | Val Acc |
+|---:|---:|---:|---:|---:|
+| 1 | 0.6135 | 0.8461 | 0.3515 | 0.8984 |
+| 2 | 0.3224 | 0.9125 | 0.2940 | 0.9146 |
+| 3 | 0.2713 | 0.9270 | 0.2568 | 0.9258 |
+| 4 | 0.2361 | 0.9379 | 0.2266 | 0.9364 |
+| 5 | 0.2098 | 0.9452 | 0.1992 | 0.9429 |
+
+Final held-out test result:
+
+- test_loss = 0.1829
+- test_acc = 0.9477
+
+The train and validation curves both improved across epochs, suggesting the model was learning useful generalizable digit features rather than obviously overfitting.
