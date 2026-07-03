@@ -190,13 +190,15 @@ Hyperparameters:
 
 Training history:
 
+
 | Epoch | Train Loss | Train Acc | Val Loss | Val Acc |
-|---:|---:|---:|---:|---:|
-| 1 | 0.6135 | 0.8461 | 0.3515 | 0.8984 |
-| 2 | 0.3224 | 0.9125 | 0.2940 | 0.9146 |
-| 3 | 0.2713 | 0.9270 | 0.2568 | 0.9258 |
-| 4 | 0.2361 | 0.9379 | 0.2266 | 0.9364 |
-| 5 | 0.2098 | 0.9452 | 0.1992 | 0.9429 |
+| ----- | ---------- | --------- | -------- | ------- |
+| 1     | 0.6135     | 0.8461    | 0.3515   | 0.8984  |
+| 2     | 0.3224     | 0.9125    | 0.2940   | 0.9146  |
+| 3     | 0.2713     | 0.9270    | 0.2568   | 0.9258  |
+| 4     | 0.2361     | 0.9379    | 0.2266   | 0.9364  |
+| 5     | 0.2098     | 0.9452    | 0.1992   | 0.9429  |
+
 
 Final held-out test result:
 
@@ -204,3 +206,61 @@ Final held-out test result:
 - test_acc = 0.9477
 
 The train and validation curves both improved across epochs, suggesting the model was learning useful generalizable digit features rather than obviously overfitting.
+
+
+
+## PyTorch MNIST MLP Port
+
+I reimplemented the same MNIST MLP architecture in PyTorch:
+
+- Input: MNIST images, loaded as `(B, 1, 28, 28)`
+
+- Flatten layer: `(B, 1, 28, 28) -> (B, 784)`
+
+- Hidden layer: `Linear(784, 128)`
+
+- Activation: `ReLU`
+
+- Output layer: `Linear(128, 10)`
+
+- Loss: `nn.CrossEntropyLoss`
+
+- Optimizer: SGD with learning rate `0.1` and weight decay `1e-4`
+
+- Split: 50,000 train / 10,000 validation / 10,000 test
+
+Final result after 5 epochs:
+
+epoch 1/5 train_loss 0.6271 train_acc 0.8454 val_loss 0.3504 val_acc 0.8998
+
+epoch 2/5 train_loss 0.3070 train_acc 0.9116 val_loss 0.2924 val_acc 0.9156
+
+epoch 3/5 train_loss 0.2577 train_acc 0.9270 val_loss 0.2530 val_acc 0.9279
+
+epoch 4/5 train_loss 0.2229 train_acc 0.9375 val_loss 0.2237 val_acc 0.9363
+
+epoch 5/5 train_loss 0.1959 train_acc 0.9452 val_loss 0.2041 val_acc 0.9405
+
+final test_loss 0.1816 test_acc 0.9476
+
+
+### What I learned
+
+The PyTorch version keeps the same learning logic as the NumPy version, but PyTorch handles automatic differentiation and parameter updates.
+
+The main mapping is:
+
+- NumPy manual `backward(...)` -> PyTorch `loss.backward()`
+- NumPy manual `update_params(...)` -> PyTorch `optimizer.step()`
+- NumPy `iterate_minibatches(...)` -> PyTorch `DataLoader`
+- NumPy manual softmax + cross-entropy -> PyTorch `nn.CrossEntropyLoss`, which expects raw logits
+
+This confirms that my NumPy implementation and PyTorch implementation are learning the same model behavior.
+
+### Reflection
+
+PyTorch replaced much of the manual infrastructure from my NumPy implementation: minibatching, dataset handling, parameter registration, automatic gradient computation, and optimizer updates. I still define the model architecture and forward pass, but PyTorch handles the repetitive and error-prone mechanics around training.
+
+Matching the NumPy test accuracy was important because it verifies that both implementations are learning the same model behavior. A large mismatch would suggest a bug in preprocessing, architecture, loss, optimizer settings, or the train/validation/test split.
+
+This PyTorch port is more useful for future deep learning work because it scales beyond small manual experiments. PyTorch provides automatic differentiation, device acceleration, built-in layers, optimizers, and standard data pipelines, which are necessary for larger architectures such as CNNs, ResNets, transformers, and modern research codebases.
